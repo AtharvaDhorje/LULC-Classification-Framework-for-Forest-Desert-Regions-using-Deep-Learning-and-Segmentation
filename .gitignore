@@ -1,0 +1,7 @@
+checkpoints/*.pt
+Notebooks/checkpoints/*.pt
+outputs/
+dataset/
+**/__pycache__/
+*.pyc
+scripts/.venv/

@@ -1,0 +1,9 @@
+torch
+torchvision
+rasterio
+numpy
+Pillow
+scipy
+matplotlib
+scikit-learn
+pandas
