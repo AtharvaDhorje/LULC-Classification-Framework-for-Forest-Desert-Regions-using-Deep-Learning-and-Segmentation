@@ -98,6 +98,18 @@ flowchart LR
 
 ---
 
+## Datasets Used
+
+1. **Urban Tree Canopy Dataset (2D Aerial & Satellite Imagery)** — [Zenodo Record 10246449](https://zenodo.org/records/10246449) (`DOI: 10.5281/zenodo.10246449`)
+   - **Description**: Open labeled machine-vision dataset containing **over 14,000 annotated individual tree canopies** (`14,772` labeled canopies across `880` `.jpg`, `.png`, and `.tif` aerial/satellite image tiles) with **YOLO (`.txt`)**, **Pascal VOC (`.xml`)**, and **CSV (`tree_canopies.csv`)** bounding-box annotations.
+   - **Role in This Project**: Primary training, validation, and testing dataset (`660 train / 132 val / 88 test`) used to derive binary canopy segmentation masks for **Stage 1 (`SpatioTemporalUNet`)**, continuous Gaussian disc probability targets for **Stage 2 (Pix2Pix cGAN)**, and ground-truth tree centers for Hungarian bipartite evaluation.
+
+2. **UrbanTree3D Dataset (3D LiDAR Point Clouds & Species Metadata)** — [Zenodo Record 19475932](https://zenodo.org/records/19475932) (`DOI: 10.5281/zenodo.19475932`)
+   - **Description**: Field-verified airborne laser scanning (ALS) 3D urban tree point-cloud dataset (`.las` files + tabular metadata) containing **152 individual urban trees across 6 distinct species** with measured tree heights (`tree_H`), genus/species labels, and train/validation splits.
+   - **Role in This Project**: Integrated via `data/urbantree3d/tree_metadata_training_model.csv`, `src/data/urbantree3d.py`, and the `/dataset/stats` API endpoint to provide species distribution, tree-height analytics, and a ready-to-extend foundation for multimodal 3D species classification alongside 2D overhead localization.
+
+---
+
 ## Quantitative Benchmarks & Sample Outputs
 
 Trained on the **Zenodo Urban Tree Canopy Dataset** (880 tiles, 14,772 canopies; `660 train / 132 val / 88 test`) using an **NVIDIA GeForce RTX 5070**:
