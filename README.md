@@ -2,10 +2,16 @@
 
 
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-urban--tree--localizer.vercel.app-22c55e.svg)](https://urban-tree-localizer.vercel.app)
 [![Python 3.11](https://img.shields.io/badge/Python-3.11-blue.svg)](https://www.python.org/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-CUDA%20%2F%20CPU-ee4c2c.svg)](https://pytorch.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-Live%20Inference-009688.svg)](https://fastapi.tiangolo.com/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-Live%20Inference-009688.svg)](https://urban-tree-localizer.vercel.app/docs)
 [![Docker](https://img.shields.io/badge/Docker-Containerized-2496ed.svg)](https://www.docker.com/)
+
+### Live Deployed Application
+- **Interactive Web UI (Upload Tile or Click One-Click Sample)**: https://urban-tree-localizer.vercel.app
+- **Swagger / OpenAPI Docs**: https://urban-tree-localizer.vercel.app/docs
+- **Health Endpoint**: https://urban-tree-localizer.vercel.app/health
 
 ---
 
