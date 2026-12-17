@@ -1,4 +1,4 @@
-# Where Are the City Trees? — Urban Tree Monitoring & Localization Using Generative AI
+# LULC-Classification-Framework-for-Forest-Desert-Regions-using-Deep-Learning-and-Segmentation
 
 
 
