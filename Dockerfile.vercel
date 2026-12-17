@@ -1,0 +1,21 @@
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app \
+    PORT=80
+
+WORKDIR /app
+
+COPY requirements-vercel.txt .
+RUN pip install --no-cache-dir -r requirements-vercel.txt
+
+COPY src/ ./src/
+COPY app/ ./app/
+COPY checkpoints/ ./checkpoints/
+COPY sample_tiles/ ./sample_tiles/
+COPY data/urbantree3d/ ./data/urbantree3d/
+
+EXPOSE 80
+
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-80}"]

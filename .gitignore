@@ -1,7 +1,23 @@
-checkpoints/*.pt
-Notebooks/checkpoints/*.pt
-outputs/
-dataset/
-**/__pycache__/
-*.pyc
-scripts/.venv/
+# Python / Virtualenv
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Raw downloaded archives, paper PDF, and bulk dataset files (>100MB / local-only)
+*.zip
+*.rar
+*.pdf
+*.xlsx
+/tree_canopies.csv
+/tree_metadata_training_model*.csv
+/trees_metadata_UrbanTree3D*.xlsx
+/qq
+data/tree_canopies/
+
+# Local OS / IDE / Vercel temp
+.DS_Store
+Thumbs.db
+desktop.ini
+.vercel/

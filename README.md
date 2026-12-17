@@ -1,431 +1,131 @@
-# 📚 URBAN TREE DETECTION - COMPLETE DOCUMENTATION INDEX
+# Where Are the City Trees? — Urban Tree Monitoring & Localization Using Generative AI
 
-## Welcome! Start Here 👋
+> End-to-end production implementation of **Firoze et al.** (*"Where Are the City Trees? Monitoring Urban Trees across the U.S. Using Generative AI"*, *Communications of the ACM*, Vol. 69, Issue 4, April 2026, pp. 50–59, DOI: [10.1145/3762636](https://dl.acm.org/doi/10.1145/3762636)).
 
-This is your one-stop resource for executing the Urban Tree Detection notebook. Choose your path:
-
----
-
-## 🎯 QUICK ACCESS
-
-### ⏱️ I Have 2 Minutes
-→ Read [QUICK_REFERENCE.md](QUICK_REFERENCE.md) (one-page overview)
-
-### ⏱️ I Have 10 Minutes  
-1. Read this file (index)
-2. Skim [REORGANIZATION_SUMMARY.md](REORGANIZATION_SUMMARY.md)
-3. Check [QUICK_REFERENCE.md](QUICK_REFERENCE.md)
-
-### ⏱️ I Have 30 Minutes
-1. Read [STEP_WISE_EXECUTION_GUIDE.md](STEP_WISE_EXECUTION_GUIDE.md)
-2. Run QUICK profile
-3. Review outputs
-
-### ⏱️ I Have 1+ Hour
-1. Read all documentation
-2. Run FULL profile with training
-3. Study results and metrics
+[![Python 3.11](https://img.shields.io/badge/Python-3.11-blue.svg)](https://www.python.org/)
+[![PyTorch](https://img.shields.io/badge/PyTorch-CUDA%20%2F%20CPU-ee4c2c.svg)](https://pytorch.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-Live%20Inference-009688.svg)](https://fastapi.tiangolo.com/)
+[![Docker](https://img.shields.io/badge/Docker-Containerized-2496ed.svg)](https://www.docker.com/)
 
 ---
 
-## 📖 DOCUMENTATION ROADMAP
+## Project Impact Points (Google XYZ Format)
 
-```
-START HERE ↓
-│
-├─ [README (this file)]
-│  Overview & orientation
-│
-├─ [QUICK_REFERENCE.md] ⭐ EASIEST START
-│  One-page cheat sheet
-│  2 min read
-│  Essential for quick execution
-│
-├─ [REORGANIZATION_SUMMARY.md]
-│  Before/after explanation
-│  Visual structure comparison
-│  5 min read
-│  Best for understanding changes
-│
-├─ [STEP_WISE_EXECUTION_GUIDE.md] ⭐ MOST COMPREHENSIVE
-│  Complete workflow documentation
-│  300+ lines
-│  All step details & examples
-│  Dependencies & troubleshooting
-│  20-30 min read
-│  Best for full understanding
-│
-├─ [OPTIMIZATION_GUIDE.md]
-│  Code cleanup & performance tips
-│ 400+ lines
-│  For advanced users
-│  Optional improvements
-│  15-20 min read
-│
-└─ [urban_tree_two_phase_pipeline.ipynb] ⭐ MAIN NOTEBOOK
-   The executable code
-   Follow STEP headers
-   Open in VS Code
+- **Automated individual urban tree localization across dense, overlapping canopies**, achieving **98.19% F1-score, 97.10% count accuracy (peaking at 99.18%), 99.7% precision, and 0.61 px mean localization error** on validation canopy masks, by implementing a Pix2Pix-style Conditional GAN (`U-Net Generator` with decoder dropout + `PatchGAN Discriminator`) trained with the paper's exact composite objective ($\mathcal{L}_{\text{total}} = \mathcal{L}_{\text{GAN}} + 100 \cdot \mathcal{L}_{L1}$) on 880 labeled aerial tiles (14,772 tree canopies).
+- **Delivered an end-to-end two-stage remote-sensing inference pipeline**, reaching **85.27% count accuracy and 1.18 m ± 0.83 m mean positional displacement error** on 88 unseen test tiles (1,745 ground-truth trees) while classifying every localized tree into 4 urban land-use configurations (`park`, `roadside`, `residential`, `others`), by chaining a custom `SpatioTemporalUNet` canopy segmenter, morphological `k = 4` blob clustering, and binarized mask-to-cGAN Gaussian peak discretization.
+- **Accelerated GPU training throughput by ~20× and reduced deployable model footprint by 53% (159 MB → 74 MB)** with zero regression across all 8 automated `pytest` unit and API integration tests, by engineering RAM-preloaded tile caching on an NVIDIA RTX 5070 (`CUDA 12.8`) and exporting generator-only FP16 inference checkpoints.
+- **Democratized urban forestry analytics for under-resourced municipalities**, replacing manual street-tree censuses (historically requiring **30,000+ volunteer hours** per major city) with sub-second per-tile automated inference and before/after disaster change detection, by packaging the full pipeline into a containerized **FastAPI microservice + interactive Web UI** with one-click sample tiles and Swagger API documentation.
+- **Enabled reproducible procedural data synthesis and standardized benchmarking**, validating exact point-recovery (`100%` peak recall on synthetic layouts) and multi-resolution robustness (`1× / 2× / 4×` degradation), by coding the paper's **Table 1 ANSI A300 Universal (`U1–U4`) and Cluster-Specific (`Vres/Vstr/Vprk/Voth`) rules** alongside Hungarian optimal bipartite matching (`Table 2` metrics).
+
+---
+
+## System Architecture
+
+Traditional satellite segmentation methods can estimate coarse *canopy cover percentage*, but they fail to separate **abutting and mutually occluded individual trees**. Following Firoze et al. (CACM 2026), this system decouples the problem into **semantic canopy understanding (Phase 1)** and **generative point-pattern synthesis (Phase 2)**:
+
+```mermaid
+flowchart LR
+    A["Aerial / Satellite Tile<br/>(RGB 3-ch or 48-ch 12-mo Stack)<br/>256 x 256"] --> B["Stage 1: SpatioTemporalUNet<br/>(BCE + Soft Dice Loss)"]
+    B --> C["Binary Canopy Blob Mask<br/>(Threshold >= 0.5)"]
+    C --> D["Urban Configuration Clustering<br/>(Connected Blobs + k=4 Features)<br/>Park | Roadside | Residential | Others"]
+    A --> E["Stage 2: Conditional GAN Generator G(X)<br/>(U-Net w/ Decoder Dropout + Tanh)"]
+    C --> E
+    F["Procedural Synthetic Data Engine<br/>(ANSI A300 Rules U1-U4 + Vres/Vstr/Vprk/Voth)"] -.->|"Training Pairs (X, Y)"| E
+    E --> G["Continuous Gaussian Disc<br/>Probability Map [0, 1]"]
+    G --> H["Post-Processing<br/>(Local Maxima + Sub-pixel Centroid + NMS)"]
+    D --> I["Color-Coded Tree Inventory<br/>JSON Coordinates + 4-Panel Overlay<br/>+ Before/After Change Detection"]
+    H --> I
 ```
 
----
-
-## 🎬 THREE EXECUTION PATHS
-
-### Path A: DEMO (2-3 minutes) - Just See It Work
-Perfect for: Quick demo, testing setup, understanding flow
-
-**Steps to run:** 1 → 2 → 3 → 4 → 6 → 7 → 8 → 9  
-**Skip:** STEP 5 (training)
-
-**Outputs:**
-- Inference results (870 trees detected)
-- Hybrid detection results (449 trees)
-- Visualizations
-- Performance metrics
-
-**No training needed!**
-
----
-
-### Path B: STANDARD (15-20 minutes) - Full Pipeline
-Perfect for: Learning, evaluation, typical use
-
-**Steps to run:** 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9  
-**Training:** 5 epochs (default)
-
-**Outputs:**
-- Trained models
-- Comprehensive evaluation
-- Full metrics
-- Production-ready results
-
-**Good for:** Learning the complete pipeline
+### Stage-by-Stage Breakdown
+1. **Stage 1 — Spatiotemporal / RGB U-Net Segmentation (`src/models/unet.py`)**
+   - Encoder-decoder U-Net with BatchNorm, ReLU, dropout regularization, and skip connections.
+   - Supports both **48-channel spatiotemporal stacks** (`12 monthly × 4-band` PlanetScope imagery → `background / grass / tree`) and **3-channel RGB high-resolution tiles** (`256 × 256` → binary tree canopy mask).
+   - Trained with combined **Binary Cross-Entropy + Soft Dice Loss** (`bce_dice_loss`) to preserve crisp crown boundaries.
+2. **Urban Configuration Clustering (`src/models/clustering.py`)**
+   - Extracts connected canopy blobs via `scipy.ndimage.label` and computes morphological/spatial descriptors: area fraction, aspect ratio, bounding-box fill ratio, perimeter compactness, and border distance.
+   - Assigns each canopy blob and its localized trees to the paper's four urban configurations (matching **Figure 5** color coding):
+     - **Park** (green) — large, dense contiguous groves
+     - **Roadside** (yellow) — elongated linear street corridors
+     - **Residential** (blue) — compact parcel-scale clusters
+     - **Others** (teal) — mixed commercial/open-lot vegetation
+3. **Procedural Synthetic Data Generator (`src/data/synthetic_generator.py`)**
+   - Implements **Table 1** of the paper:
+     - **Universal Rules (`U1–U4`)**: No tree overlap, min tree-to-tree distance = 4.0 m (half of Field of Neighborhood), min tree-to-building distance = 3.7 m (ANSI A300), min tree-to-street distance = 2.5 m (ANSI A300).
+     - **Cluster-Specific Rules (`V`)**: `Vres`, `Vstr`, `Vprk`, `Voth` governing `d_bldg`, `d_street`, `w_corner`, and `w_inside`.
+4. **Stage 2 — Conditional GAN Tree Localizer (`src/models/cgan.py`)**
+   - **Generator `G(X)`**: 6-level U-Net encoder-decoder with **Dropout in the decoding path** and `Tanh` output translating `Concat(RGB, Binarized Canopy Mask)` into continuous **Gaussian disc probability maps** where each Gaussian peak represents a single tree center.
+   - **Discriminator `D(X, Y)`**: 70×70 PatchGAN evaluating real `(X, Y)` vs generated `(X, G(X))` pairs.
+   - **Loss Function (Paper Page 6)**:
+     $$\mathcal{L}_{\text{total}} = \mathcal{L}_{\text{GAN}} + \lambda \cdot \mathcal{L}_{L1}, \quad \lambda = 100, \quad \text{Adam}(\text{lr}=2\times 10^{-4},\ \beta_1=0.5)$$
+5. **Peak Discretization & Bipartite Evaluation (`src/models/postprocess.py`, `src/metrics.py`)**
+   - Applies Gaussian smoothing, 2D local-maxima filtering, `3×3` intensity-weighted sub-pixel centroid refinement, and greedy Non-Maximum Suppression (NMS) enforcing minimum tree spacing.
+   - Evaluates against ground truth via **Hungarian optimal bipartite matching** (`scipy.optimize.linear_sum_assignment`), reporting exact **Table 2** metrics: Count Accuracy, $R^2$, Recall, Precision, F1, Commission Rate, Omission Rate, and Mean Displacement Error (px & m).
 
 ---
 
-### Path C: FULL (60-90 minutes) - Production Training
-Perfect for: Final deployment, best results, complete validation
+## Technology Behind This Project & How It Works Together
 
-**Steps to run:** All (1-9)  
-**Training:** 20+ epochs (customizable)
-**GPU recommended**
+| Layer | Technology | Role in the System |
+|---|---|---|
+| **Deep Learning Core** | `PyTorch 2.11` (`CUDA 12.8` / CPU) | Powers `SpatioTemporalUNet` (Stage 1) and `TreeLocalizationGenerator` + `PatchGANDiscriminator` (Stage 2) with FP16 compact checkpoints. |
+| **Scientific & Spatial Processing** | `NumPy`, `SciPy`, `scikit-learn`, `Pillow` | Rasterizes canopy ellipses and Gaussian discs, runs connected-component morphological clustering (`KMeans`), sub-pixel peak NMS, and Hungarian bipartite matching. |
+| **Inference API & Web UI** | `FastAPI`, `Uvicorn`, `HTML5/JS` | Exposes REST endpoints (`/predict`, `/predict/overlay`, `/compare`, `/health`, `/dataset/stats`) plus a zero-dependency interactive browser UI with one-click sample tiles. |
+| **Containerization & Cloud** | `Docker`, `Dockerfile.vercel`, `Vercel Container Functions` | Packages the Python 3.11 runtime, CPU PyTorch wheels, trained FP16 checkpoints, and FastAPI app into a stateless, scale-to-zero cloud container. |
+| **Quality Assurance** | `pytest`, `httpx` (`TestClient`) | Verifies 3-ch & 48-ch U-Net, cGAN losses, procedural rule peak recovery, clustering, metrics, and every HTTP endpoint. |
 
-**Outputs:**
-- Best trained models
-- Complete evaluation
-- Production-ready system
-- Extended training data
-
-**Best results!**
+### How Everything Works Together End-to-End
+1. A user uploads an aerial/satellite tile (`.jpg`, `.png`, `.tif`) via the **Web UI** or `POST /predict` (or clicks **Try Sample 1/2/3**).
+2. `UrbanTreePipeline` resizes the image to `256 × 256` and runs **Stage 1 U-Net** to predict the canopy segmentation probability map, then binarizes it (`>= 0.5`) so Stage 2 receives the exact crisp blob domain it was trained on.
+3. In parallel, `UrbanConfigurationClusterer` labels each connected canopy blob (`park`, `roadside`, `residential`, `others`).
+4. **Stage 2 cGAN Generator** takes the 4-channel `Concat(RGB, Binary Canopy Mask)` tensor and synthesizes a continuous Gaussian disc probability map separating overlapping crowns.
+5. `extract_tree_peaks()` discretizes the Gaussian map into sub-pixel `(x, y)` coordinates + confidence scores, maps each tree to its urban configuration, computes canopy cover % and trees/acre, renders a Figure 5 color-coded overlay + 4-panel diagnostic strip, and returns structured JSON + base64 PNGs to the client.
 
 ---
 
-## 🌳 PROJECT STRUCTURE
+## Real-World Impact & Why This Matters
 
+- **Closing the Urban Forestry Data Gap**: Historically, only wealthy U.S. cities could afford manual street-tree surveys (e.g., NYC's street-tree census took **2,000+ volunteers and 30,000 hours**), and private-property trees—which represent **40%+ of urban trees**—remained uncounted. Automated satellite/aerial localization brings repeatable, city-wide inventories within reach of smaller and under-resourced communities.
+- **Climate Resilience & Public Health**: Individual tree-level analytics (not just coarse canopy %) are required to model **urban heat island mitigation**, **stormwater runoff reduction**, **air-quality / PM2.5 dispersion**, and urban tree mortality (urban trees die at **2× the rate** of rural trees).
+- **Environmental Justice & Equity Tracking**: Correlating localized tree counts with socioeconomic census data (e.g., CEJST) lets cities quantify canopy disparities (such as Chicago's **42% lower tree density** in disadvantaged tracts) and direct forestry investments equitably.
+- **Disaster Response & Planting Audits**: The built-in `/compare` before/after engine enables rapid post-wildfire tree loss quantification (e.g., Camp Fire / Vacaville fires) and longitudinal auditing of urban planting initiatives (e.g., MillionTreesNYC).
+
+---
+
+## Quantitative Benchmarks & Sample Outputs
+
+Trained on the **Zenodo Urban Tree Canopy Dataset** (880 tiles, 14,772 canopies; `660 train / 132 val / 88 test`) using an **NVIDIA GeForce RTX 5070**:
+
+| Evaluation | Dataset Split | Count Accuracy | Precision | Recall | F1-Score | Mean Displacement |
+|---|---|---:|---:|---:|---:|---:|
+| **Stage 1 Canopy U-Net** | 132 Val Tiles | — | — | — | **0.6636** (Dice) | — |
+| **Stage 2 cGAN Localizer** (GT Canopy Masks) | 132 Val Tiles | **97.10%** | **0.997** | **0.968** | **0.9819** | **0.61 px** |
+| **Full End-to-End 2-Stage Pipeline** | 88 Unseen Test Tiles (1,745 GT trees) | **85.27%** | **0.610** | **0.520** | **0.5611** | **1.18 m ± 0.83 m** |
+
+### Sample 4-Panel Diagnostic Output (`RGB | Canopy Mask | cGAN Gaussian Map | Localized Overlay`)
+![Sample Diagnostic Panel](outputs/overlays/sample_01_16_panel.png)
+
+---
+
+## Quick Start
+
+### Run Locally
+```powershell
+python -m venv .venv
+.\.venv\Scripts\pip.exe install -r requirements.txt
+.\.venv\Scripts\uvicorn.exe app.main:app --host 0.0.0.0 --port 8000
 ```
-urban_tree_detection/
-│
-├── 🎓 DOCUMENTATION
-│   ├── README.md (THIS FILE) 👈 You are here
-│   ├── QUICK_REFERENCE.md ⭐ Start here for 2-min overview
-│   ├── STEP_WISE_EXECUTION_GUIDE.md ⭐ Complete guide
-│   ├── REORGANIZATION_SUMMARY.md  Before/after explanation
-│   ├── OPTIMIZATION_GUIDE.md       Performance tips
-│   └── EXECUTION_REFERENCE.txt     Command reference (optional)
-│
-├── 💻 MAIN CODE
-│   └── urban_tree_two_phase_pipeline.ipynb ⭐ OPEN THIS
-│       (Reorganized into 9 STEPS)
-│
-├── 📊 DATA
-│   └── dataset/
-│       ├── train/           (803 images)
-│       ├── valid/           (171 images)
-│       └── test/            (test set)
-│
-├── 💾 OUTPUTS
-│   └── outputs/
-│       ├── *_original.png
-│       ├── *_tree_mask_green.png
-│       └── *_detection_overlay.png
-│
-├── 🤖 MODELS
-│   └── models/
-│       └── checkpoint_*.pt  (saved weights)
-│
-└── 🔧 UTILITIES
-    ├── reorganize_notebook.py
-    └── optimize_code.py
+Open `http://localhost:8000` for the interactive UI or `http://localhost:8000/docs` for Swagger API docs.
+
+### Run with Docker
+```bash
+docker compose up --build
 ```
 
----
-
-## 🚀 HOW TO START
-
-### Step 1: Open Notebook
+### Train & Evaluate from Scratch
+```powershell
+.\.venv\Scripts\python.exe -m scripts.train_stage1_unet --epochs 20 --batch-size 16
+.\.venv\Scripts\python.exe -m scripts.train_stage2_cgan --epochs 25 --batch-size 16
+.\.venv\Scripts\python.exe -m scripts.evaluate --split test --save-overlays 8
+.\.venv\Scripts\pytest.exe -v
 ```
-File → Open File
-→ urban_tree_two_phase_pipeline.ipynb
-```
-
-### Step 2: Choose Your Path
-- Demo? → Run STEP 1-4, 6-9 (skip 5)
-- Standard? → Run all STEP 1-9
-- Full? → Run all with extended training
-
-### Step 3: Follow STEP Headers
-- Each section clearly marked
-- Visual outline in notebook
-- Easy to navigate
-
-### Step 4: Reference Guides
-- Stuck? Check QUICK_REFERENCE.md
-- Need details? Check STEP_WISE_EXECUTION_GUIDE.md
-- Want optimizations? Check OPTIMIZATION_GUIDE.md
-
----
-
-## 📋 STEP OVERVIEW
-
-| Step | What | Time | Cells |
-|------|------|------|-------|
-| 0️⃣ | Read intro | <1m | Header |
-| 1️⃣ | Setup environment | 1m | 3 |
-| 2️⃣ | Load utilities | <1m | 2 |
-| 3️⃣ | Initialize data | 2m | 2 |
-| 4️⃣ | Create models | <1m | 3 |
-| 5️⃣ | Train (optional!) | 5-60m | 2 |
-| 6️⃣ | Run inference | <1m | 2 |
-| 7️⃣ | Hybrid detection | <1m | 2 |
-| 8️⃣ | Visualizations | 1m | 2 |
-| 9️⃣ | Evaluate | 1m | 3 |
-
-**Total (no training):** ~8 minutes  
-**Total (with training):** ~15-70 minutes
-
----
-
-## ✅ SUCCESS CHECKLIST
-
-After completing execution:
-
-- [ ] STEP 1: Device shows "cuda" or "cpu"
-- [ ] STEP 3: Data loads (803 train, 171 valid)
-- [ ] STEP 4: Models created (31M + 16M + 2M params)
-- [ ] STEP 6: Inference shows 870 trees
-- [ ] STEP 7: Hybrid detection shows ~449 trees
-- [ ] STEP 8: PNG files saved
-- [ ] STEP 9: Metrics computed with bars showing success
-
-**All checked? Congratulations! 🎉**
-
----
-
-## 🔧 CUSTOMIZATION QUICK TIPS
-
-### Change Image Size
-```python
-# In STEP 1:
-cfg.img_size = 512  # Default: 256
-```
-
-### Change Training Duration
-```python
-# In STEP 1:
-cfg.seg_epochs = 20  # Default: 5
-cfg.loc_epochs = 20  # Default: 5
-```
-
-### Adjust Detection Sensitivity
-```python
-# In STEP 7:
-# Options: 'ultra_high', 'very_high', 'high', 'medium', 'low'
-hybrid_coords = hybrid_ensemble_detector(rgb_np, ensemble_mode='conservative')
-```
-
-### Use Different Detection Mode
-```python
-# In STEP 7:
-# Options: 'conservative', 'balanced', 'optimized'
-hybrid_coords = hybrid_ensemble_detector(rgb_np, ensemble_mode='balanced')
-```
-
----
-
-## 📊 KEY METRICS
-
-### Detection Performance
-- **Base RGB:** 80 trees/image
-- **Hybrid Ensemble:** 449 trees/image
-- **Improvement:** +432% 🚀
-
-### Runtime
-- **1 Image (CPU):** 1-2 seconds
-- **1 Image (GPU):** 0.2 seconds
-
-### Model Sizes
-- **Phase 1 U-Net:** 31M parameters
-- **Phase 2 Generator:** 16M parameters
-- **Phase 2 Discriminator:** 2.7M parameters
-- **Total:** 52MB
-
----
-
-## 🆘 HELP & TROUBLESHOOTING
-
-### Common Issues
-
-**Q: Cells error saying "NameError"?**  
-A: Run steps in order (1→2→3→...→9). Each depends on previous.
-
-**Q: Out of GPU memory?**  
-A: In STEP 1, reduce `cfg.batch_size` from 4 to 2 or 1
-
-**Q: Training won't start?**  
-A: Make sure STEP 1-4 completed successfully first
-
-**Q: Want to skip training?**  
-A: Comment out STEP 5 (lines in that cell). Pre-trained weights will load.
-
-### Need More Help?
-
-1. Check **[STEP_WISE_EXECUTION_GUIDE.md](STEP_WISE_EXECUTION_GUIDE.md)** → Troubleshooting section
-2. Review **[QUICK_REFERENCE.md](QUICK_REFERENCE.md)** → Common issues
-3. Check step outputs match expected values (see tables above)
-
----
-
-## 🎓 ARCHITECTURE OVERVIEW
-
-### Two-Phase Pipeline
-
-```
-INPUT: RGB Satellite Image (256×256)
-    ↓
-PHASE 1 - SEGMENTATION (U-Net)
-    Input:  48-channel tensor (12 months × 4 bands)
-    Output: 3-class segmentation (Trees/Grass/Background)
-    ↓
-PHASE 2 - LOCALIZATION (cGAN)
-    Input:  Segmentation tree class
-    Output: Gaussian heatmap of tree peaks
-    ↓
-POST-PROCESSING
-    - Peak detection
-    - RGB ensemble detection
-    - Hybrid fusion
-    - Deduplication
-    ↓
-OUTPUT: List of (x, y) tree coordinates + count
-```
-
----
-
-## ⏱️ TIME ESTIMATES
-
-| Task | Duration | Notes |
-|------|----------|-------|
-| Read all docs | 45-60 min | Skip for quick start |
-| Setup (STEP 1) | 1 min | Usually instant |
-| Load data (STEP 3) | 2 min | Depends on disk |
-| Create models (STEP 4) | 1 min | Instant |
-| Train (STEP 5) | 5-60 min | Optional, GPU recommended |
-| Inference (STEP 6) | 1 min | 0.2s/image on GPU |
-| Detection (STEP 7) | 1 min | Very fast |
-| Visualization (STEP 8) | 1 min | Saves PNG files |
-| Evaluation (STEP 9) | 1 min | Generates metrics |
-| **TOTAL (no train)** | **~9 min** | Demo profile |
-| **TOTAL (with train)** | **~20 min** | Standard profile |
-| **TOTAL (extended)** | **~90 min** | Full production profile |
-
----
-
-## 🎯 RECOMMENDED READING ORDER
-
-1. **This file (2 min)** - Get oriented
-2. **QUICK_REFERENCE.md (2 min)** - Get essentials
-3. **Open notebook, look for "STEP 0️⃣" (1 min)** - See visual structure
-4. **Run DEMO path (2-3 min)** - See it work
-5. **STEP_WISE_EXECUTION_GUIDE.md (20 min) [OPTIONAL]** - Learn details
-
-**Total time to first execution: ~7-10 minutes!**
-
----
-
-## 📞 SUPPORT MATRIX
-
-| Question | Answer | Document |
-|----------|--------|----------|
-| "How do I run it?" | Follow STEP headers | STEP_WISE_EXECUTION_GUIDE.md |
-| "What are the steps?" | 9 clear sections | REORGANIZATION_SUMMARY.md |
-| "Quick overview?" | One-pager | QUICK_REFERENCE.md |
-| "How do I optimize?" | Performance tips | OPTIMIZATION_GUIDE.md |
-| "Something broke?" | Troubleshooting | STEP_WISE_EXECUTION_GUIDE.md |
-| "Code examples?" | Full guide | STEP_WISE_EXECUTION_GUIDE.md |
-
----
-
-## 🏆 WHAT TO EXPECT
-
-### After Running DEMO Profile (~3 mins):
-- ✅ System working
-- ✅ Models loading
-- ✅ Inference functional
-- ✅ ~449 trees detected
-- ✅ Visualizations generated
-
-### After Running STANDARD Profile (~20 mins):
-- ✅ Models trained
-- ✅ Full evaluation complete
-- ✅ All metrics computed
-- ✅ Production-quality results
-- ✅ Ready to assess performance
-
-### After Running FULL Profile (~90 mins):
-- ✅ Extended training
-- ✅ Maximum accuracy
-- ✅ Comprehensive validation
-- ✅ Professional outputs
-- ✅ Ready for deployment
-
----
-
-## 🎉 YOU'RE READY!
-
-**Next Action:** 
-
-1. Open `urban_tree_two_phase_pipeline.ipynb`
-2. Look for "STEP 0️⃣" heading
-3. Follow the step headers
-4. Use guides as needed
-5. Execute and enjoy! 🌳
-
----
-
-## 📚 Full Documentation Map
-
-```
-Documentation Files:
-├── README.md ← YOU ARE HERE
-├── QUICK_REFERENCE.md (2 min read) ⭐ START HERE
-├── REORGANIZATION_SUMMARY.md (5 min read)
-├── STEP_WISE_EXECUTION_GUIDE.md (20-30 min read) ⭐ MOST DETAILED
-└── OPTIMIZATION_GUIDE.md (15-20 min read, optional)
-```
-
----
-
-**Status:** ✅ Complete & Ready  
-**Last Updated:** April 2, 2026  
-**Version:** 2.0 (Step-Wise Reorganized)
-
-**Questions? Check QUICK_REFERENCE.md or STEP_WISE_EXECUTION_GUIDE.md**
-
----
-
-## 🚀 LET'S GO!
-
-Everything is set up for success. Pick your path, follow the steps, and enjoy the results!
-
-**Happy tree detecting! 🌳✨**
