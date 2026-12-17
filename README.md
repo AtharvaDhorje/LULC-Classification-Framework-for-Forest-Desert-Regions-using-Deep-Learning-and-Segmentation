@@ -1,6 +1,6 @@
 # Where Are the City Trees? — Urban Tree Monitoring & Localization Using Generative AI
 
-> End-to-end production implementation of **Firoze et al.** (*"Where Are the City Trees? Monitoring Urban Trees across the U.S. Using Generative AI"*, *Communications of the ACM*, Vol. 69, Issue 4, April 2026, pp. 50–59, DOI: [10.1145/3762636](https://dl.acm.org/doi/10.1145/3762636)).
+
 
 [![Python 3.11](https://img.shields.io/badge/Python-3.11-blue.svg)](https://www.python.org/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-CUDA%20%2F%20CPU-ee4c2c.svg)](https://pytorch.org/)
